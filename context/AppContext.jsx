@@ -1,8 +1,7 @@
 'use client'
-import { productsDummyData, userDummyData } from "@/assets/assets";
 import { useRouter } from "next/navigation";
 import { useUser, useAuth } from "@clerk/nextjs";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, useMemo, useCallback } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
@@ -27,23 +26,19 @@ export const AppContextProvider = (props) => {
 
     const fetchProductData = async () => {
         try {
-
             const { data } = await axios.get('/api/product/list')
-            
             if (data.success) {
                 setProducts(data.products)
-            }else{
+            } else {
                 toast.error(data.message)
             }
-
         } catch (error) {
-             toast.error(error.message)
-            
+            toast.error(error.message)
         }
     }
 
     const fetchUserData = async () => {
-       try{
+       try {
             if (user && user.publicMetadata?.role === 'seller') {
                 setIsSeller(true)
             }
@@ -52,47 +47,40 @@ export const AppContextProvider = (props) => {
             const config = { headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id } };
             const { data } = await axios.get('/api/user/data', config);
              
-              if(data.success){
+            if(data.success){
                 setUserData(data.user)
-                setCartItems(data.user.cartItems )
-              }else{
+                setCartItems(data.user.cartItems || {})
+            } else {
                 toast.error(data.message)
-              }
-
-       }catch(error){
+            }
+       } catch(error) {
             toast.error(error.message)
        }
     }
 
     const addToCart = async (itemId) => {
-
         let cartData = structuredClone(cartItems);
         if (cartData[itemId]) {
             cartData[itemId] += 1;
-        }
-        else {
+        } else {
             cartData[itemId] = 1;
         }
         setCartItems(cartData);
       
         if(user){
-            try{
+            try {
                 const token = await getToken();
                 if(!token || !user) return;
                 const config = { headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id } };
                 await axios.post('/api/cart/update', { cartData }, config);
-                
-                  toast.success('Item added to cart')
-            
-            }catch(error){
+                toast.success('Item added to cart')
+            } catch(error) {
                 toast.error(error.message)
             }
         }
-
     }
 
     const updateCartQuantity = async (itemId, quantity) => {
-
         let cartData = structuredClone(cartItems);
         if (quantity === 0) {
             delete cartData[itemId];
@@ -100,23 +88,20 @@ export const AppContextProvider = (props) => {
             cartData[itemId] = quantity;
         }
         setCartItems(cartData)
-         if(user){
-            try{
+        if(user){
+            try {
                 const token = await getToken();
                 if(!token || !user) return;
                 const config = { headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id } };
                 await axios.post('/api/cart/update', { cartData }, config); 
-                
-                  toast.success('Cart updated')
-            
-            }catch(error){
+                toast.success('Cart updated')
+            } catch(error) {
                 toast.error(error.message)
             }
         }
-
     }
 
-    const getCartCount = () => {
+    const getCartCount = useCallback(() => {
         let totalCount = 0;
         for (const items in cartItems) {
             if (cartItems[items] > 0) {
@@ -124,19 +109,19 @@ export const AppContextProvider = (props) => {
             }
         }
         return totalCount;
-    }
+    }, [cartItems]);
 
-    const getCartAmount = () => {
+    const getCartAmount = useCallback(() => {
         let totalAmount = 0;
         for (const items in cartItems) {
             let itemInfo = products.find((product) => product._id === items);
-            if (!itemInfo) continue; // skip items that don't exist in products
+            if (!itemInfo) continue;
             if (cartItems[items] > 0) {
                 totalAmount += itemInfo.offerPrice * cartItems[items];
             }
         }
         return Math.floor(totalAmount * 100) / 100;
-    }
+    }, [cartItems, products]);
 
     useEffect(() => {
         fetchProductData()
@@ -148,7 +133,7 @@ export const AppContextProvider = (props) => {
         }
     }, [user])
 
-    const value = {
+    const value = useMemo(() => ({
         user, getToken,
         currency, router,
         isSeller, setIsSeller,
@@ -157,7 +142,7 @@ export const AppContextProvider = (props) => {
         cartItems, setCartItems,
         addToCart, updateCartQuantity,
         getCartCount, getCartAmount
-    }
+    }), [user, getToken, currency, router, isSeller, userData, products, cartItems, getCartCount, getCartAmount]);
 
     return (
         <AppContext.Provider value={value}>

@@ -1,7 +1,7 @@
 import connectDB from "@/config/db"
 import authSeller from "@/lib/authSeller"
 import Order from "@/models/Order"
-import { getAuth } from "@clerk/nextjs/server"
+import { auth } from "@clerk/nextjs/server"
 import { NextResponse } from "next/server"
 
 
@@ -10,7 +10,8 @@ import { NextResponse } from "next/server"
 export async function GET(request) {
     try {
 
-        const { userId } = getAuth(request)
+        const { userId: clerkUserId } = await auth()
+        const userId = clerkUserId || request.headers.get('x-user-id')
 
         const isSeller = await authSeller(userId)
 
@@ -20,7 +21,7 @@ export async function GET(request) {
 
         await connectDB()
 
-        const orders = await Order.find({}).populate('items.product')
+        const orders = await Order.find({}).populate('items.product').lean()
 
         return NextResponse.json({ success:true, orders })
         

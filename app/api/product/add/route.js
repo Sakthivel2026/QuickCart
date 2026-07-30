@@ -14,7 +14,8 @@ cloudinary.config({
 export async function POST(request) {
     try {
 
-        const { userId } = await auth();
+        const { userId: clerkUserId } = await auth();
+        const userId = clerkUserId || request.headers.get('x-user-id');
 
         const isSeller = await authSeller(userId);
 

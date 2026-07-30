@@ -11,7 +11,8 @@ export async function GET(request) {
 
     await connectDB()
 
-    const { userId } = await auth()
+    const { userId: clerkUserId } = await auth()
+    const userId = clerkUserId || request.headers.get('x-user-id')
 
     const isSeller = await authSeller(userId)
 
@@ -20,7 +21,7 @@ export async function GET(request) {
       return NextResponse.json({ success: false, message: 'not authorized' });
     }
 
-    const products = await Product.find({})
+    const products = await Product.find({}).lean()
     return NextResponse.json({ success: true, products })
 
 

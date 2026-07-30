@@ -23,16 +23,14 @@ const ProductList = () => {
       const { data } = await axios.get('/api/product/seller-list', config);
 
       if(data.success) {
-      
-      setProducts(data.products)
-      setLoading(false)
-      }else {
+        setProducts(data.products)
+      } else {
         toast.error(data.message)
       }
-      
      } catch (error) {
       toast.error(error.message)
-      
+     } finally {
+      setLoading(false)
      }
   }
 
