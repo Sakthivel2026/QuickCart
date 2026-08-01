@@ -18,7 +18,7 @@ export async function GET(request) {
     }
 
     await connectDB()
-    const user = await User.findById(userId)
+    const user = await User.findById(userId).lean()
 
     if (!user) {
       return NextResponse.json({ success: false, message: 'User Not Found' }, { status: 404 })

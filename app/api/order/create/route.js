@@ -1,33 +1,36 @@
+import connectDB from "@/config/db";
 import { inngest } from "@/config/inngest";
 import Product from "@/models/product";
 import User from "@/models/user";
-import { getAuth } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
 export async function POST(request) {
-
     try {
-
-        const authObj = getAuth(request)
-        let { userId } = authObj
+        const { userId: clerkUserId } = await auth();
+        const userId = clerkUserId || request.headers.get('x-user-id');
 
         if (!userId) {
-             userId = request.headers.get('x-user-id')
+            return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
         }
         
         const { address, items } = await request.json();
 
-        if (!address || items.length === 0) {
+        if (!address || !items || items.length === 0) {
             return NextResponse.json({ success: false, message: "Invalid data" });
-
         }
 
-        // calculate amount using items 
-        const amount = await items.reduce(async (accPromise, item) => {
-            const acc = await accPromise;
-            const product = await Product.findById(item.product);
-            return await acc + product.offerPrice * item.quantity;
-        }, Promise.resolve(0));
+        await connectDB();
+
+        // Batch product calculation (Single query instead of sequential loop)
+        const productIds = items.map(item => item.product);
+        const products = await Product.find({ _id: { $in: productIds } }).lean();
+
+        const productMap = new Map(products.map(p => [p._id.toString(), p.offerPrice]));
+        const amount = items.reduce((acc, item) => {
+            const offerPrice = productMap.get(item.product.toString()) || 0;
+            return acc + offerPrice * item.quantity;
+        }, 0);
 
         await inngest.send({
             name: 'order/created',
@@ -38,19 +41,15 @@ export async function POST(request) {
                 amount: amount + Math.floor(amount * 0.02),
                 date: Date.now()
             }
-        })
+        });
 
-        //clear user cart
-        const user = await User.findById(userId);
-        user.cartItems = {}
-        await user.save()
+        // Clear user cart atomically in 1 round-trip
+        await User.findByIdAndUpdate(userId, { cartItems: {} });
 
-        return NextResponse.json({ success: true, message: 'Order Placed' })
-
-
+        return NextResponse.json({ success: true, message: 'Order Placed' });
 
     } catch (error) {
-        console.log(error)
-        return NextResponse.json({ success: false, message: error.message })
+        console.error("Order creation error:", error);
+        return NextResponse.json({ success: false, message: error.message });
     }
 }

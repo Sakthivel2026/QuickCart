@@ -8,7 +8,7 @@ import toast from "react-hot-toast";
 
 const AddProduct = () => {
 
-  const { getToken } = useAppContext();
+  const { getToken, user } = useAppContext();
   const [files, setFiles] = useState([]);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -35,7 +35,12 @@ const AddProduct = () => {
 
       const token = await getToken();
 
-      const { data } = await axios.post('/api/product/add', formData,{headers:{Authorization: `Bearer ${token}`}})
+      const { data } = await axios.post('/api/product/add', formData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-user-id': user?.id
+        }
+      })
       
       if(data.success){
         toast.success(data.message);

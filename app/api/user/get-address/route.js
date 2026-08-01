@@ -16,7 +16,7 @@ export async function GET(request){
             userId = request.headers.get('x-user-id')
         }
         await connectDB()
-        const addresses = await Address.find({userId})
+        const addresses = await Address.find({userId}).lean()
         return NextResponse.json({success:true,addresses});
         
     }catch(error){

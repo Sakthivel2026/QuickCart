@@ -10,7 +10,7 @@ import toast from 'react-hot-toast';
 
 const ProductList = () => {
 
-  const { router,getToken, user, currency } = useAppContext()
+  const { router, getToken, user, isLoaded, currency } = useAppContext()
 
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
@@ -18,29 +18,34 @@ const ProductList = () => {
   const fetchSellerProduct = async () => {
      try {
       const token = await getToken();
-      if(!token || !user) return;
-      const config = { headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id } };
+      const headers = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
+      if (user?.id) headers['x-user-id'] = user.id;
+
+      const config = { headers };
       const { data } = await axios.get('/api/product/seller-list', config);
 
       if(data.success) {
-      
-      setProducts(data.products)
-      setLoading(false)
-      }else {
+        setProducts(data.products)
+      } else {
         toast.error(data.message)
       }
-      
      } catch (error) {
       toast.error(error.message)
-      
+     } finally {
+      setLoading(false)
      }
   }
 
   useEffect(() => {
-      if(user){
-        fetchSellerProduct();
+      if (isLoaded) {
+        if (user) {
+          fetchSellerProduct();
+        } else {
+          setLoading(false);
+        }
       }
-  }, [user])
+  }, [user, isLoaded])
 
   return (
     <div className="flex-1 min-h-screen flex flex-col justify-between">
@@ -64,7 +69,7 @@ const ProductList = () => {
                   <td className="md:px-4 pl-2 md:pl-4 py-3 flex items-center space-x-3 truncate">
                     <div className="bg-gray-500/10 rounded p-2">
                       <Image
-                        src={product.image[0]}
+                        src={product.image?.[0] || assets.box_icon}
                         alt="product Image"
                         className="w-16"
                         width={1280}

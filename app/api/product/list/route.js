@@ -9,7 +9,7 @@ export async function GET(request) {
 
         await connectDB()
 
-        const products = await Product.find({})
+        const products = await Product.find({}).lean()
         return NextResponse.json({success: true, products})
         
 

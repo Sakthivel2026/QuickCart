@@ -19,10 +19,7 @@ export async function POST(request) {
         const { cartData } = await request.json()
 
         await connectDB()
-        const user = await User.findById(userId)
-
-        user.cartItems = cartData
-        await user.save()
+        await User.findByIdAndUpdate(userId, { cartItems: cartData })
 
         return NextResponse.json({ success: true })
 

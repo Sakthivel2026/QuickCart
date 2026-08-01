@@ -6,39 +6,47 @@ import { useAppContext } from "@/context/AppContext";
 import Footer from "@/components/seller/Footer";
 import Loading from "@/components/Loading";
 import axios from "axios";
+import toast from "react-hot-toast";
 
 const Orders = () => {
 
-    const { currency , getToken, user} = useAppContext();
+    const { currency, getToken, user, isLoaded } = useAppContext();
 
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
 
     const fetchSellerOrders = async () => {
         try {
-
             const token = await getToken();
-            if(!token || !user) return;
-            const config = { headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id } };
+            const headers = {};
+            if (token) headers.Authorization = `Bearer ${token}`;
+            if (user?.id) headers['x-user-id'] = user.id;
+
+            const config = { headers };
             const {data} = await axios.get('/api/order/seller-orders', config);
 
             if(data.success) {
                 setOrders(data.orders)
-                setLoading(false)
-            }else{
+            } else {
                 toast.error(data.message)
             }
             
         } catch (error) {
             toast.error(error.message)
+        } finally {
+            setLoading(false)
         }
     }
 
     useEffect(() => {
-        if (user) {
-        fetchSellerOrders();
+        if (isLoaded) {
+            if (user) {
+                fetchSellerOrders();
+            } else {
+                setLoading(false);
+            }
         }
-    }, [user]);
+    }, [user, isLoaded]);
 
     return (
         <div className="flex-1 h-screen overflow-scroll flex flex-col justify-between text-sm">

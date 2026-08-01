@@ -1,8 +1,12 @@
+'use client'
 import React, { useState, useEffect } from "react";
 import { assets } from "@/assets/assets";
 import Image from "next/image";
+import { useAppContext } from "@/context/AppContext";
 
 const HeaderSlider = () => {
+  const { products, router } = useAppContext();
+
   const sliderData = [
     {
       id: 1,
@@ -11,6 +15,8 @@ const HeaderSlider = () => {
       buttonText1: "Buy now",
       buttonText2: "Find more",
       imgSrc: assets.header_headphone_image,
+      category: "Headphone",
+      searchTerm: "Bose",
     },
     {
       id: 2,
@@ -19,6 +25,8 @@ const HeaderSlider = () => {
       buttonText1: "Shop Now",
       buttonText2: "Explore Deals",
       imgSrc: assets.header_playstation_image,
+      category: "Accessories",
+      searchTerm: "PlayStation",
     },
     {
       id: 3,
@@ -27,6 +35,8 @@ const HeaderSlider = () => {
       buttonText1: "Order Now",
       buttonText2: "Learn More",
       imgSrc: assets.header_macbook_image,
+      category: "Laptop",
+      searchTerm: "MacBook",
     },
   ];
 
@@ -41,6 +51,23 @@ const HeaderSlider = () => {
 
   const handleSlideChange = (index) => {
     setCurrentSlide(index);
+  };
+
+  const handleBuyNow = (slide) => {
+    const targetProduct = products.find(p => 
+      p.name?.toLowerCase().includes(slide.searchTerm.toLowerCase()) || 
+      p.category?.toLowerCase() === slide.category.toLowerCase()
+    );
+
+    if (targetProduct) {
+      router.push(`/product/${targetProduct._id}`);
+    } else {
+      router.push('/all-products');
+    }
+  };
+
+  const handleFindMore = () => {
+    router.push('/all-products');
   };
 
   return (
@@ -62,10 +89,16 @@ const HeaderSlider = () => {
                 {slide.title}
               </h1>
               <div className="flex items-center mt-4 md:mt-6 ">
-                <button className="md:px-10 px-7 md:py-2.5 py-2 bg-orange-600 rounded-full text-white font-medium">
+                <button 
+                  onClick={() => handleBuyNow(slide)} 
+                  className="md:px-10 px-7 md:py-2.5 py-2 bg-orange-600 hover:bg-orange-700 transition rounded-full text-white font-medium cursor-pointer"
+                >
                   {slide.buttonText1}
                 </button>
-                <button className="group flex items-center gap-2 px-6 py-2.5 font-medium">
+                <button 
+                  onClick={() => handleFindMore(slide)} 
+                  className="group flex items-center gap-2 px-6 py-2.5 font-medium cursor-pointer"
+                >
                   {slide.buttonText2}
                   <Image className="group-hover:translate-x-1 transition" src={assets.arrow_icon} alt="arrow_icon" />
                 </button>
@@ -73,9 +106,11 @@ const HeaderSlider = () => {
             </div>
             <div className="flex items-center flex-1 justify-center">
               <Image
-                className="md:w-72 w-48"
+                className="md:w-72 w-48 cursor-pointer"
+                onClick={() => handleBuyNow(slide)}
                 src={slide.imgSrc}
                 alt={`Slide ${index + 1}`}
+                priority={index === 0}
               />
             </div>
           </div>

@@ -9,24 +9,92 @@ import { useParams } from "next/navigation";
 import Loading from "@/components/Loading";
 import { useAppContext } from "@/context/AppContext";
 import React from "react";
+import { useUser, useAuth } from "@clerk/nextjs";
+import axios from "axios";
+import toast from "react-hot-toast";
 
 const Product = () => {
 
     const { id } = useParams();
+    const { user } = useUser();
+    const { getToken } = useAuth();
 
-    const { products, router, addToCart, currency } = useAppContext()
+    const { products, router, addToCart, currency, fetchProductData: fetchAllProducts } = useAppContext();
 
     const [mainImage, setMainImage] = useState(null);
     const [productData, setProductData] = useState(null);
 
+    // Rating state
+    const [selectedRating, setSelectedRating] = useState(5);
+    const [hoverRating, setHoverRating] = useState(0);
+    const [reviewText, setReviewText] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
     const fetchProductData = async () => {
         const product = products.find(product => product._id === id);
         setProductData(product);
+
+        // Pre-fill user's existing rating if available
+        if (product && product.ratings && user) {
+            const existing = product.ratings.find(r => r.userId === user.id);
+            if (existing) {
+                setSelectedRating(existing.rating);
+                setReviewText(existing.review || "");
+            }
+        }
     }
 
     useEffect(() => {
         fetchProductData();
-    }, [id, products])
+    }, [id, products, user])
+
+    const handleRatingSubmit = async (e) => {
+        e.preventDefault();
+
+        if (!user) {
+            toast.error("Please sign in to rate this product.");
+            return;
+        }
+
+        if (selectedRating < 1 || selectedRating > 5) {
+            toast.error("Please select a rating between 1 and 5 stars.");
+            return;
+        }
+
+        try {
+            setIsSubmitting(true);
+            const token = await getToken();
+            const config = {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    'x-user-id': user.id
+                }
+            };
+
+            const { data } = await axios.post('/api/product/rating', {
+                productId: productData._id,
+                rating: selectedRating,
+                review: reviewText
+            }, config);
+
+            if (data.success) {
+                toast.success(data.message || "Rating submitted successfully!");
+                if (data.product) {
+                    setProductData(data.product);
+                }
+                fetchAllProducts();
+            } else {
+                toast.error(data.message || "Failed to submit rating.");
+            }
+        } catch (error) {
+            toast.error(error.response?.data?.message || error.message || "An error occurred.");
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const avgRating = productData?.avgRating ?? 4.5;
+    const numRatings = productData?.numRatings ?? (productData?.ratings ? productData.ratings.length : 0);
 
     return productData ? (<>
         <Navbar />
@@ -36,7 +104,7 @@ const Product = () => {
                     <div className="rounded-lg overflow-hidden bg-gray-500/10 mb-4">
                         <Image
                             src={mainImage || productData.image[0]}
-                            alt="alt"
+                            alt={productData.name}
                             className="w-full h-auto object-cover mix-blend-multiply"
                             width={1280}
                             height={720}
@@ -52,7 +120,7 @@ const Product = () => {
                             >
                                 <Image
                                     src={image}
-                                    alt="alt"
+                                    alt="thumb"
                                     className="w-full h-auto object-cover mix-blend-multiply"
                                     width={1280}
                                     height={720}
@@ -69,17 +137,18 @@ const Product = () => {
                     </h1>
                     <div className="flex items-center gap-2">
                         <div className="flex items-center gap-0.5">
-                            <Image className="h-4 w-4" src={assets.star_icon} alt="star_icon" />
-                            <Image className="h-4 w-4" src={assets.star_icon} alt="star_icon" />
-                            <Image className="h-4 w-4" src={assets.star_icon} alt="star_icon" />
-                            <Image className="h-4 w-4" src={assets.star_icon} alt="star_icon" />
-                            <Image
-                                className="h-4 w-4"
-                                src={assets.star_dull_icon}
-                                alt="star_dull_icon"
-                            />
+                            {Array.from({ length: 5 }).map((_, index) => (
+                                <Image
+                                    key={index}
+                                    className="h-4 w-4"
+                                    src={index < Math.floor(avgRating) ? assets.star_icon : assets.star_dull_icon}
+                                    alt="star_icon"
+                                />
+                            ))}
                         </div>
-                        <p>(4.5)</p>
+                        <p className="text-sm text-gray-600 font-medium">
+                            ({avgRating}) • <span className="text-gray-500">{numRatings} {numRatings === 1 ? 'review' : 'reviews'}</span>
+                        </p>
                     </div>
                     <p className="text-gray-600 mt-3">
                         {productData.description}
@@ -122,6 +191,127 @@ const Product = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Customer Reviews & Rating Section */}
+            <div className="pt-10 border-t border-gray-200">
+                <h2 className="text-2xl font-semibold text-gray-800 mb-6">Customer Reviews & Ratings</h2>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+                    
+                    {/* Rate & Review Form */}
+                    <div className="lg:col-span-5 bg-gray-50 p-6 md:p-8 rounded-2xl border border-gray-200">
+                        <h3 className="text-lg font-bold text-gray-900 mb-2">Rate this product</h3>
+                        <p className="text-xs text-gray-500 mb-5">Share your feedback with other shoppers.</p>
+
+                        <form onSubmit={handleRatingSubmit} className="space-y-4">
+                            <div>
+                                <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2">
+                                    Your Star Rating
+                                </label>
+                                <div className="flex items-center gap-1.5 cursor-pointer">
+                                    {[1, 2, 3, 4, 5].map((star) => (
+                                        <button
+                                            key={star}
+                                            type="button"
+                                            onClick={() => setSelectedRating(star)}
+                                            onMouseEnter={() => setHoverRating(star)}
+                                            onMouseLeave={() => setHoverRating(0)}
+                                            className="p-1 focus:outline-none transition-transform hover:scale-110"
+                                        >
+                                            <Image
+                                                src={(hoverRating || selectedRating) >= star ? assets.star_icon : assets.star_dull_icon}
+                                                alt={`${star} star`}
+                                                className="w-7 h-7"
+                                            />
+                                        </button>
+                                    ))}
+                                    <span className="ml-2 text-sm font-semibold text-gray-700">
+                                        {hoverRating || selectedRating} / 5 Stars
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2">
+                                    Write a Review (Optional)
+                                </label>
+                                <textarea
+                                    rows={3}
+                                    value={reviewText}
+                                    onChange={(e) => setReviewText(e.target.value)}
+                                    placeholder="What did you like or dislike about this product?"
+                                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-orange-500 outline-none bg-white resize-none"
+                                ></textarea>
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={isSubmitting}
+                                className="w-full bg-orange-600 hover:bg-orange-700 text-white font-medium py-3 rounded-xl transition text-sm shadow disabled:opacity-50"
+                            >
+                                {isSubmitting ? "Submitting..." : "Submit Rating"}
+                            </button>
+                        </form>
+                    </div>
+
+                    {/* Reviews Feed */}
+                    <div className="lg:col-span-7 space-y-4">
+                        <h3 className="text-lg font-bold text-gray-900 mb-2">
+                            Recent Customer Feedback ({productData.ratings?.length || 0})
+                        </h3>
+
+                        {productData.ratings && productData.ratings.length > 0 ? (
+                            <div className="space-y-4 max-h-[450px] overflow-y-auto pr-2">
+                                {productData.ratings.slice().reverse().map((item, idx) => (
+                                    <div key={idx} className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm space-y-2">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-3">
+                                                {item.userImage ? (
+                                                    <Image src={item.userImage} alt={item.userName} width={36} height={36} className="rounded-full w-9 h-9 object-cover" />
+                                                ) : (
+                                                    <div className="w-9 h-9 rounded-full bg-orange-100 text-orange-600 font-bold text-xs flex items-center justify-center">
+                                                        {item.userName ? item.userName.charAt(0).toUpperCase() : 'U'}
+                                                    </div>
+                                                )}
+                                                <div>
+                                                    <p className="text-sm font-semibold text-gray-800">{item.userName || 'Anonymous Customer'}</p>
+                                                    <p className="text-xs text-gray-400">
+                                                        {item.createdAt ? new Date(item.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'Verified Buyer'}
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-0.5">
+                                                {Array.from({ length: 5 }).map((_, i) => (
+                                                    <Image
+                                                        key={i}
+                                                        className="h-3.5 w-3.5"
+                                                        src={i < item.rating ? assets.star_icon : assets.star_dull_icon}
+                                                        alt="star"
+                                                    />
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        {item.review && (
+                                            <p className="text-sm text-gray-600 leading-relaxed pt-1">
+                                                "{item.review}"
+                                            </p>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-8 text-center text-gray-500">
+                                <p className="text-sm font-medium">No reviews submitted yet.</p>
+                                <p className="text-xs mt-1">Be the first to rate and review this product!</p>
+                            </div>
+                        )}
+                    </div>
+
+                </div>
+            </div>
+
             <div className="flex flex-col items-center">
                 <div className="flex flex-col items-center mb-4 mt-16">
                     <p className="text-3xl font-medium">Featured <span className="font-medium text-orange-600">Products</span></p>
