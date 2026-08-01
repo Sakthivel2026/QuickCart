@@ -9,15 +9,15 @@ const Banner = () => {
 
   const handleBuyNow = () => {
     const targetProduct = products.find(p => 
-      p.category?.toLowerCase() === 'accessories' || 
-      p.name?.toLowerCase().includes('playstation') ||
-      p.name?.toLowerCase().includes('controller')
+      p.name?.toLowerCase().includes('xbox') || 
+      p.name?.toLowerCase().includes('controller') ||
+      p._id === '6a6c762d6872d67f11b7876d'
     );
 
     if (targetProduct) {
       router.push(`/product/${targetProduct._id}`);
     } else {
-      router.push('/all-products');
+      router.push('/product/6a6c762d6872d67f11b7876d');
     }
   };
 
@@ -44,12 +44,14 @@ const Banner = () => {
         </button>
       </div>
       <Image
-        className="hidden md:block max-w-80"
+        onClick={handleBuyNow}
+        className="hidden md:block max-w-80 cursor-pointer"
         src={assets.md_controller_image}
         alt="md_controller_image"
       />
       <Image
-        className="md:hidden"
+        onClick={handleBuyNow}
+        className="md:hidden cursor-pointer"
         src={assets.sm_controller_image}
         alt="sm_controller_image"
       />

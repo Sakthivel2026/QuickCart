@@ -16,7 +16,7 @@ export const AppContextProvider = (props) => {
     const currency = process.env.NEXT_PUBLIC_CURRENCY
     const router = useRouter()
 
-    const { user } = useUser()
+    const { user, isLoaded } = useUser()
     const { getToken } = useAuth()
 
     const [products, setProducts] = useState([])
@@ -134,7 +134,7 @@ export const AppContextProvider = (props) => {
     }, [user])
 
     const value = useMemo(() => ({
-        user, getToken,
+        user, isLoaded, getToken,
         currency, router,
         isSeller, setIsSeller,
         userData, fetchUserData,
@@ -142,7 +142,7 @@ export const AppContextProvider = (props) => {
         cartItems, setCartItems,
         addToCart, updateCartQuantity,
         getCartCount, getCartAmount
-    }), [user, getToken, currency, router, isSeller, userData, products, cartItems, getCartCount, getCartAmount]);
+    }), [user, isLoaded, getToken, currency, router, isSeller, userData, products, cartItems, getCartCount, getCartAmount]);
 
     return (
         <AppContext.Provider value={value}>
