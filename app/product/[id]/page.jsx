@@ -71,10 +71,15 @@ const Product = () => {
                 }
             };
 
+            const userName = user.fullName || user.firstName || user.username || "Customer";
+            const userImage = user.imageUrl || "";
+
             const { data } = await axios.post('/api/product/rating', {
                 productId: productData._id,
                 rating: selectedRating,
-                review: reviewText
+                review: reviewText,
+                userName,
+                userImage
             }, config);
 
             if (data.success) {
@@ -82,7 +87,7 @@ const Product = () => {
                 if (data.product) {
                     setProductData(data.product);
                 }
-                fetchAllProducts();
+                await fetchAllProducts();
             } else {
                 toast.error(data.message || "Failed to submit rating.");
             }
@@ -267,8 +272,8 @@ const Product = () => {
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-3">
                                                 {item.userImage ? (
-                                                    <Image src={item.userImage} alt={item.userName} width={36} height={36} className="rounded-full w-9 h-9 object-cover" />
-                                                ) : (
+                                                     <img src={item.userImage} alt={item.userName || 'Customer'} className="rounded-full w-9 h-9 object-cover" />
+                                                 ) : (
                                                     <div className="w-9 h-9 rounded-full bg-orange-100 text-orange-600 font-bold text-xs flex items-center justify-center">
                                                         {item.userName ? item.userName.charAt(0).toUpperCase() : 'U'}
                                                     </div>
