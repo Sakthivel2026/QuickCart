@@ -25,20 +25,23 @@ const MyOrders = () => {
             const { data } = await axios.get('/api/order/list', config);
             
              if(data.success) {
-                setOrders(data.orders.reverse())
-                setLoading(false)
-             }else{
+                setOrders(data.orders ? data.orders.reverse() : [])
+             } else {
                 toast.error(data.message)
              }
             
         } catch (error) {
             toast.error(error.message)
+        } finally {
+            setLoading(false)
         }
     }
 
     useEffect(() => {
         if (user) {
-        fetchOrders();
+            fetchOrders();
+        } else {
+            setLoading(false);
         }
     }, [user]);
 
@@ -59,20 +62,20 @@ const MyOrders = () => {
                                     />
                                     <p className="flex flex-col gap-3">
                                         <span className="font-medium text-base">
-                                            {order.items.map((item) => item.product.name + ` x ${item.quantity}`).join(", ")}
+                                            {order.items?.map((item) => (item.product?.name || "Product") + ` x ${item.quantity}`).join(", ")}
                                         </span>
-                                        <span>Items : {order.items.length}</span>
+                                        <span>Items : {order.items?.length || 0}</span>
                                     </p>
                                 </div>
                                 <div>
                                     <p>
-                                        <span className="font-medium">{order.address.fullName}</span>
+                                        <span className="font-medium">{order.address?.fullName || "N/A"}</span>
                                         <br />
-                                        <span >{order.address.area}</span>
+                                        <span >{order.address?.area || ""}</span>
                                         <br />
-                                        <span>{`${order.address.city}, ${order.address.state}`}</span>
+                                        <span>{`${order.address?.city || ""}, ${order.address?.state || ""}`}</span>
                                         <br />
-                                        <span>{order.address.phoneNumber}</span>
+                                        <span>{order.address?.phoneNumber || ""}</span>
                                     </p>
                                 </div>
                                 <p className="font-medium my-auto">{currency}{order.amount}</p>

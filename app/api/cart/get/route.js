@@ -21,9 +21,13 @@ export async function GET(request) {
         await connectDB()
         const user = await User.findById(userId)
 
+        if (!user) {
+            return NextResponse.json({ success: true, cartItems: {} })
+        }
+
         const { cartItems } = user
 
-        return NextResponse.json({ success: true, cartItems })
+        return NextResponse.json({ success: true, cartItems: cartItems || {} })
 
     } catch (error) {
 

@@ -1,23 +1,19 @@
 import connectDB from "@/config/db";
 import Product from "@/models/product";
 import User from "@/models/user";
-import { getAuth } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
 export async function POST(request) {
   try {
-    const authObj = getAuth(request);
-    let { userId } = authObj;
-
-    if (!userId) {
-      userId = request.headers.get("x-user-id");
-    }
+    const { userId: clerkUserId } = await auth();
+    const userId = clerkUserId || request.headers.get("x-user-id");
 
     if (!userId) {
       return NextResponse.json({ success: false, message: "Unauthorized. Please login to rate." }, { status: 401 });
     }
 
-    const { productId, rating, review } = await request.json();
+    const { productId, rating, review, userName: bodyUserName, userImage: bodyUserImage } = await request.json();
 
     if (!productId || !rating || rating < 1 || rating > 5) {
       return NextResponse.json({ success: false, message: "Invalid rating data" }, { status: 400 });
@@ -31,8 +27,8 @@ export async function POST(request) {
     }
 
     const user = await User.findById(userId).lean();
-    const userName = user ? user.name : "Anonymous User";
-    const userImage = user ? user.imageUrl : "";
+    const userName = user?.name || bodyUserName || "Anonymous User";
+    const userImage = user?.imageUrl || bodyUserImage || "";
 
     if (!product.ratings) {
       product.ratings = [];
@@ -46,6 +42,7 @@ export async function POST(request) {
       product.ratings[existingRatingIndex].userName = userName;
       product.ratings[existingRatingIndex].userImage = userImage;
       product.ratings[existingRatingIndex].createdAt = new Date();
+      product.markModified('ratings');
     } else {
       product.ratings.push({
         userId,
@@ -72,3 +69,4 @@ export async function POST(request) {
     return NextResponse.json({ success: false, message: error.message }, { status: 500 });
   }
 }
+

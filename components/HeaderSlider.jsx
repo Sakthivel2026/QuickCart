@@ -100,17 +100,19 @@ const HeaderSlider = () => {
                   className="group flex items-center gap-2 px-6 py-2.5 font-medium cursor-pointer"
                 >
                   {slide.buttonText2}
-                  <Image className="group-hover:translate-x-1 transition" src={assets.arrow_icon} alt="arrow_icon" />
+                  <Image className="group-hover:translate-x-1 transition" src={assets.arrow_icon} alt="arrow_icon" width={20} height={20} />
                 </button>
               </div>
             </div>
             <div className="flex items-center flex-1 justify-center">
               <Image
-                className="md:w-72 w-48 cursor-pointer"
+                className="md:w-72 w-48 h-auto cursor-pointer"
                 onClick={() => handleBuyNow(slide)}
                 src={slide.imgSrc}
                 alt={`Slide ${index + 1}`}
-                priority={index === 0}
+                width={288}
+                height={288}
+                priority
               />
             </div>
           </div>

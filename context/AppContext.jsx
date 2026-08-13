@@ -20,12 +20,14 @@ export const AppContextProvider = (props) => {
     const { getToken } = useAuth()
 
     const [products, setProducts] = useState([])
+    const [isLoadingProducts, setIsLoadingProducts] = useState(true)
     const [userData, setUserData] = useState(false)
-    const [isSeller, setIsSeller] = useState(true)
+    const [isSeller, setIsSeller] = useState(false)
     const [cartItems, setCartItems] = useState({})
 
-    const fetchProductData = async () => {
+    const fetchProductData = useCallback(async () => {
         try {
+            setIsLoadingProducts(true)
             const { data } = await axios.get('/api/product/list')
             if (data.success) {
                 setProducts(data.products)
@@ -34,29 +36,29 @@ export const AppContextProvider = (props) => {
             }
         } catch (error) {
             toast.error(error.message)
+        } finally {
+            setIsLoadingProducts(false)
         }
-    }
+    }, [])
 
-    const fetchUserData = async () => {
-       try {
-            if (user && user.publicMetadata?.role === 'seller') {
-                setIsSeller(true)
-            }
+    const fetchUserData = useCallback(async () => {
+        try {
+            setIsSeller(user?.publicMetadata?.role === 'seller')
             const token = await getToken();
-            if(!token || !user) return;
+            if (!token || !user) return;
             const config = { headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id } };
             const { data } = await axios.get('/api/user/data', config);
-             
-            if(data.success){
+
+            if (data.success) {
                 setUserData(data.user)
                 setCartItems(data.user.cartItems || {})
             } else {
                 toast.error(data.message)
             }
-       } catch(error) {
+        } catch (error) {
             toast.error(error.message)
-       }
-    }
+        }
+    }, [user, getToken])
 
     const addToCart = async (itemId) => {
         let cartData = structuredClone(cartItems);
@@ -66,15 +68,15 @@ export const AppContextProvider = (props) => {
             cartData[itemId] = 1;
         }
         setCartItems(cartData);
-      
-        if(user){
+
+        if (user) {
             try {
                 const token = await getToken();
-                if(!token || !user) return;
+                if (!token || !user) return;
                 const config = { headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id } };
                 await axios.post('/api/cart/update', { cartData }, config);
                 toast.success('Item added to cart')
-            } catch(error) {
+            } catch (error) {
                 toast.error(error.message)
             }
         }
@@ -88,14 +90,14 @@ export const AppContextProvider = (props) => {
             cartData[itemId] = quantity;
         }
         setCartItems(cartData)
-        if(user){
+        if (user) {
             try {
                 const token = await getToken();
-                if(!token || !user) return;
+                if (!token || !user) return;
                 const config = { headers: { Authorization: `Bearer ${token}`, 'x-user-id': user.id } };
-                await axios.post('/api/cart/update', { cartData }, config); 
+                await axios.post('/api/cart/update', { cartData }, config);
                 toast.success('Cart updated')
-            } catch(error) {
+            } catch (error) {
                 toast.error(error.message)
             }
         }
@@ -123,13 +125,18 @@ export const AppContextProvider = (props) => {
         return Math.floor(totalAmount * 100) / 100;
     }, [cartItems, products]);
 
+    // Fetch products on mount
     useEffect(() => {
         fetchProductData()
     }, [])
 
+    // When user state resolves, fetch user data and update seller status
     useEffect(() => {
-        if(user) {
+        if (user) {
             fetchUserData()
+            setIsSeller(user.publicMetadata?.role === 'seller')
+        } else {
+            setIsSeller(false)
         }
     }, [user])
 
@@ -139,14 +146,15 @@ export const AppContextProvider = (props) => {
         isSeller, setIsSeller,
         userData, fetchUserData,
         products, fetchProductData,
+        isLoadingProducts,
         cartItems, setCartItems,
         addToCart, updateCartQuantity,
         getCartCount, getCartAmount
-    }), [user, isLoaded, getToken, currency, router, isSeller, userData, products, cartItems, getCartCount, getCartAmount]);
+    }), [user, isLoaded, getToken, currency, router, isSeller, userData, products, isLoadingProducts, cartItems, getCartCount, getCartAmount, fetchProductData, fetchUserData]);
 
     return (
         <AppContext.Provider value={value}>
             {props.children}
         </AppContext.Provider>
     )
-}
+}

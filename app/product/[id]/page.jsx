@@ -1,6 +1,5 @@
 "use client"
-import { useEffect, useState } from "react";
-import { assets } from "@/assets/assets";
+import { useEffect, useState, memo } from "react";
 import ProductCard from "@/components/ProductCard";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -12,6 +11,21 @@ import React from "react";
 import { useUser, useAuth } from "@clerk/nextjs";
 import axios from "axios";
 import toast from "react-hot-toast";
+import { assets } from "@/assets/assets";
+
+// Inline SVG star row — avoids 5 Image requests per render
+const StarRow = memo(({ rating, size = 'h-4 w-4' }) => (
+    <div className="flex items-center gap-0.5">
+        {Array.from({ length: 5 }).map((_, i) => (
+            <svg key={i} className={size} viewBox="0 0 24 24"
+                fill={i < Math.floor(rating) ? '#f97316' : '#d1d5db'}
+                xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+            </svg>
+        ))}
+    </div>
+));
+StarRow.displayName = 'StarRow';
 
 const Product = () => {
 
@@ -71,10 +85,15 @@ const Product = () => {
                 }
             };
 
+            const userName = user.fullName || user.firstName || user.username || "Customer";
+            const userImage = user.imageUrl || "";
+
             const { data } = await axios.post('/api/product/rating', {
                 productId: productData._id,
                 rating: selectedRating,
-                review: reviewText
+                review: reviewText,
+                userName,
+                userImage
             }, config);
 
             if (data.success) {
@@ -82,7 +101,7 @@ const Product = () => {
                 if (data.product) {
                     setProductData(data.product);
                 }
-                fetchAllProducts();
+                await fetchAllProducts();
             } else {
                 toast.error(data.message || "Failed to submit rating.");
             }
@@ -136,16 +155,7 @@ const Product = () => {
                         {productData.name}
                     </h1>
                     <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-0.5">
-                            {Array.from({ length: 5 }).map((_, index) => (
-                                <Image
-                                    key={index}
-                                    className="h-4 w-4"
-                                    src={index < Math.floor(avgRating) ? assets.star_icon : assets.star_dull_icon}
-                                    alt="star_icon"
-                                />
-                            ))}
-                        </div>
+                        <StarRow rating={avgRating} />
                         <p className="text-sm text-gray-600 font-medium">
                             ({avgRating}) • <span className="text-gray-500">{numRatings} {numRatings === 1 ? 'review' : 'reviews'}</span>
                         </p>
@@ -218,11 +228,11 @@ const Product = () => {
                                             onMouseLeave={() => setHoverRating(0)}
                                             className="p-1 focus:outline-none transition-transform hover:scale-110"
                                         >
-                                            <Image
-                                                src={(hoverRating || selectedRating) >= star ? assets.star_icon : assets.star_dull_icon}
-                                                alt={`${star} star`}
-                                                className="w-7 h-7"
-                                            />
+                                            <svg className="w-7 h-7" viewBox="0 0 24 24"
+                                                fill={(hoverRating || selectedRating) >= star ? '#f97316' : '#d1d5db'}
+                                                xmlns="http://www.w3.org/2000/svg">
+                                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                                            </svg>
                                         </button>
                                     ))}
                                     <span className="ml-2 text-sm font-semibold text-gray-700">
@@ -267,8 +277,8 @@ const Product = () => {
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-3">
                                                 {item.userImage ? (
-                                                    <Image src={item.userImage} alt={item.userName} width={36} height={36} className="rounded-full w-9 h-9 object-cover" />
-                                                ) : (
+                                                     <img src={item.userImage} alt={item.userName || 'Customer'} className="rounded-full w-9 h-9 object-cover" />
+                                                 ) : (
                                                     <div className="w-9 h-9 rounded-full bg-orange-100 text-orange-600 font-bold text-xs flex items-center justify-center">
                                                         {item.userName ? item.userName.charAt(0).toUpperCase() : 'U'}
                                                     </div>
@@ -281,16 +291,7 @@ const Product = () => {
                                                 </div>
                                             </div>
 
-                                            <div className="flex items-center gap-0.5">
-                                                {Array.from({ length: 5 }).map((_, i) => (
-                                                    <Image
-                                                        key={i}
-                                                        className="h-3.5 w-3.5"
-                                                        src={i < item.rating ? assets.star_icon : assets.star_dull_icon}
-                                                        alt="star"
-                                                    />
-                                                ))}
-                                            </div>
+                                            <StarRow rating={item.rating} size="h-3.5 w-3.5" />
                                         </div>
 
                                         {item.review && (

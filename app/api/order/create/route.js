@@ -1,5 +1,6 @@
 import connectDB from "@/config/db";
 import { inngest } from "@/config/inngest";
+import Address from "@/models/Address";
 import Product from "@/models/product";
 import User from "@/models/user";
 import { auth } from "@clerk/nextjs/server";
@@ -14,13 +15,21 @@ export async function POST(request) {
             return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
         }
         
-        const { address, items } = await request.json();
+        let { address, items } = await request.json();
 
         if (!address || !items || items.length === 0) {
             return NextResponse.json({ success: false, message: "Invalid data" });
         }
 
         await connectDB();
+
+        if (typeof address === 'string') {
+            const addressDoc = await Address.findById(address).lean();
+            if (!addressDoc) {
+                return NextResponse.json({ success: false, message: "Address not found" }, { status: 404 });
+            }
+            address = addressDoc;
+        }
 
         // Batch product calculation (Single query instead of sequential loop)
         const productIds = items.map(item => item.product);

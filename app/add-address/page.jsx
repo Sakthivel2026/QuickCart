@@ -11,7 +11,7 @@ import toast from "react-hot-toast";
 
 const AddAddress = () => {
 
-    const { getToken, router } = useAppContext()
+    const { getToken, router, user } = useAppContext()
 
     const [address, setAddress] = useState({
         fullName: '',

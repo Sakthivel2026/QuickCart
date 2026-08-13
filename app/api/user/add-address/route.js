@@ -1,19 +1,12 @@
 import connectDB from "@/config/db";
 import Address from "@/models/Address";
-import { getAuth } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-
-
 
 export async function POST(request){
     try{
-        
-        const authObj = getAuth(request)
-        let { userId } = authObj
-
-        if (!userId) {
-            userId = request.headers.get('x-user-id')
-        }
+        const { userId: clerkUserId } = await auth();
+        const userId = clerkUserId || request.headers.get('x-user-id');
         const { address } = await request.json()
         
         await connectDB()

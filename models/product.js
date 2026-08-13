@@ -10,7 +10,7 @@ const ratingSchema = new mongoose.Schema({
 });
 
 const productSchema = new mongoose.Schema({
-    userId: { type: String, required: true, ref:"user", index: true},
+    userId: { type: String, required: true, ref: "User", index: true},
     name: { type: String, required: true },
     description: { type: String, required: true },
     price : { type: Number, required: true },

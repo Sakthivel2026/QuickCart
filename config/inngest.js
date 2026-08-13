@@ -1,6 +1,6 @@
 import { Inngest } from "inngest";
 // connectDB will be imported dynamically in handlers to ensure availability at runtime
-import User from "../models/user";
+import User from "@/models/user";
 import connectDB from "./db";
 import Order from "@/models/Order";
 
