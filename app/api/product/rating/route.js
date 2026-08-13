@@ -1,17 +1,13 @@
 import connectDB from "@/config/db";
 import Product from "@/models/product";
 import User from "@/models/user";
-import { getAuth } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
 export async function POST(request) {
   try {
-    const authObj = getAuth(request);
-    let { userId } = authObj;
-
-    if (!userId) {
-      userId = request.headers.get("x-user-id");
-    }
+    const { userId: clerkUserId } = await auth();
+    const userId = clerkUserId || request.headers.get("x-user-id");
 
     if (!userId) {
       return NextResponse.json({ success: false, message: "Unauthorized. Please login to rate." }, { status: 401 });

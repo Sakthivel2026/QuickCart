@@ -18,6 +18,8 @@ const Navbar = () => {
         onClick={() => router.push('/')}
         src={assets.logo}
         alt="logo"
+        width={128}
+        height={40}
         priority
       />
       <div className="flex items-center gap-4 lg:gap-8 max-md:hidden">
@@ -39,10 +41,10 @@ const Navbar = () => {
       </div>
 
       <ul className="hidden md:flex items-center gap-4 ">
-        <Image className="w-4 h-4" src={assets.search_icon} alt="search icon" />
+        <Image className="w-4 h-4" src={assets.search_icon} alt="search icon" width={16} height={16} />
         <SignedOut>
           <button onClick={() => openSignIn()} className="flex items-center gap-2 hover:text-gray-900 transition">
-            <Image src={assets.user_icon} alt="user icon" />
+            <Image src={assets.user_icon} alt="user icon" width={20} height={20} />
             Account
           </button>
         </SignedOut>
@@ -64,7 +66,7 @@ const Navbar = () => {
         {isSeller && <button onClick={() => router.push('/seller')} className="text-xs border px-4 py-1.5 rounded-full">Seller Dashboard</button>}
         <SignedOut>
           <button onClick={() => openSignIn()} className="flex items-center gap-2 hover:text-gray-900 transition">
-            <Image src={assets.user_icon} alt="user icon" />
+            <Image src={assets.user_icon} alt="user icon" width={20} height={20} />
             Account
           </button>
         </SignedOut>
